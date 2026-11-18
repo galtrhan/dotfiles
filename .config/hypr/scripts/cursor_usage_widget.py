@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import base64
+import hashlib
 import json
 import os
 import re
@@ -17,12 +18,83 @@ from typing import Any
 USAGE_URL = "https://cursor.com/api/usage-summary"
 HTTP_TIMEOUT_SEC = 10
 FALLBACK_UA_VERSION = "2026.05.24-dda726e"
+SEALED_PREFIX = "cursor-safe-storage:v1:"
 _CURSOR_UA: str | None = None
 
 
 def state_db_path() -> Path:
     config = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config"))
     return config / "Cursor" / "User" / "globalStorage" / "state.vscdb"
+
+
+def linux_oscrypt_password() -> str | None:
+    """Read Chromium/Electron OSCrypt master password from libsecret."""
+    try:
+        out = subprocess.run(
+            ["secret-tool", "lookup", "application", "cursor"],
+            capture_output=True,
+            text=True,
+            timeout=5,
+            check=False,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return None
+    password = out.stdout.rstrip("\n")
+    return password or None
+
+
+def decrypt_linux_oscrypt(blob: bytes, password: str) -> str:
+    """Decrypt Electron safeStorage payload (Linux v10/v11 AES-128-CBC)."""
+    if len(blob) < 4 or blob[:3] not in (b"v10", b"v11"):
+        raise ValueError("unsupported safeStorage envelope")
+
+    key = hashlib.pbkdf2_hmac("sha1", password.encode("utf-8"), b"saltysalt", 1, dklen=16)
+    ciphertext = blob[3:]
+    try:
+        out = subprocess.run(
+            [
+                "openssl",
+                "enc",
+                "-aes-128-cbc",
+                "-d",
+                "-K",
+                key.hex(),
+                "-iv",
+                "20" * 16,
+            ],
+            input=ciphertext,
+            capture_output=True,
+            timeout=5,
+            check=False,
+        )
+    except (OSError, subprocess.SubprocessError) as exc:
+        raise ValueError(f"openssl decrypt failed: {exc}") from exc
+    if out.returncode != 0:
+        detail = out.stderr.decode("utf-8", "replace").strip() or f"exit {out.returncode}"
+        raise ValueError(f"openssl decrypt failed: {detail}")
+    return out.stdout.decode("utf-8")
+
+
+def unwrap_access_token(raw_token: str) -> str:
+    """Return a JWT, decrypting Cursor's sealed safeStorage form when needed."""
+    token = raw_token.strip().strip('"')
+    if token.lower().startswith("bearer "):
+        token = token[7:].strip()
+    if not token.startswith(SEALED_PREFIX):
+        return token
+
+    try:
+        blob = base64.b64decode(token[len(SEALED_PREFIX) :])
+    except Exception as exc:
+        raise ValueError("sealed Cursor access token is not valid base64") from exc
+
+    password = linux_oscrypt_password()
+    if not password:
+        raise ValueError(
+            "Cursor access token is encrypted, but libsecret has no "
+            "'application=cursor' OSCrypt password"
+        )
+    return decrypt_linux_oscrypt(blob, password)
 
 
 def cursor_agent_ua() -> str:
@@ -159,9 +231,11 @@ def main() -> None:
         fail("auth", "Cursor auth not found. Sign in to the Cursor app.")
         return
 
-    token = raw_token.strip().strip('"')
-    if token.lower().startswith("bearer "):
-        token = token[7:].strip()
+    try:
+        token = unwrap_access_token(raw_token)
+    except ValueError as exc:
+        fail("auth", str(exc))
+        return
 
     try:
         claims = jwt_claims(token)
