@@ -94,22 +94,18 @@ function snapshot(text) {
     var ramPct = usedPct(ramUsed, data.memTotal);
     var swapPct = usedPct(swapUsed, data.swapTotal);
     var tmpPct = usedPct(data.tmpUsed, data.tmpTotal);
-    var showRam = ramPct >= memWarnPct;
     var showSwap = swapPct >= memWarnPct;
     var showTmp = tmpPct >= tmpWarnPct;
-    var showMem = showRam || showSwap;
-    var parts = [];
-    if (showRam)
-        parts.push(ramPct + "%");
+    var parts = [ramPct + "%"];
     if (showSwap)
         parts.push(swapPct + "%");
     return {
         tmpPct: tmpPct,
-        showMem: showMem,
+        showMem: true,
         showTmp: showTmp,
         text: parts.join("/"),
-        fillPct: Math.max(showRam ? ramPct : 0, showSwap ? swapPct : 0),
-        tooltip: (showMem || showTmp) ? buildTooltip(data, tmpPct, Math.max(0, ramUsed), Math.max(0, swapUsed)) : ""
+        fillPct: Math.max(ramPct, showSwap ? swapPct : 0),
+        tooltip: buildTooltip(data, tmpPct, Math.max(0, ramUsed), Math.max(0, swapUsed))
     };
 }
 
