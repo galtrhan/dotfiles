@@ -53,8 +53,16 @@ hl.monitor({
 
 hl.workspace_rule({
     workspace = "special:terminal",
-    on_created_empty = "ghostty -e tmux new-session -A -s \239\187\190",
 })
+
+hl.on("workspace.created", function(ws)
+    if ws.name ~= "special:terminal" or not ws.is_empty then
+        return
+    end
+    hl.exec_cmd("ghostty -e tmux new-session -A -s \239\187\190", {
+        workspace = ws.addressable_name .. " silent",
+    })
+end)
 
 hl.workspace_rule({
     workspace = "special:sudo",
