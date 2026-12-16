@@ -14,13 +14,14 @@ case "${1:-}" in
         [ "$status" -ne 0 ] && exit 0
         [ -z "$text" ] && exit 0
 
+        printf '%s' "$text" | wl-copy
+
         if command -v wtype >/dev/null 2>&1; then
-            wtype -- "$text"
+            wtype -- "$text" || wtype -k ctrl+v
         elif command -v ydotool >/dev/null 2>&1; then
-            ydotool type -- "$text"
+            ydotool type -- "$text" || ydotool key --clearmodifiers ctrl+v
         else
-            printf '%s' "$text" | wl-copy
-            notify-send -a Hex "Dictation copied" "Install wtype for auto-paste (sudo pacman -S wtype). Text copied to clipboard."
+            notify-send -a Hex "Dictation copied" "Auto-paste needs wtype or ydotool. Text copied to clipboard."
         fi
         ;;
     *)
