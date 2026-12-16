@@ -74,3 +74,7 @@ hl.bind(mainMod .. " + CTRL + N", hl.dsp.exec_cmd("qs ipc call notifications dis
 hl.bind(mainMod .. " + B", hl.dsp.exec_cmd("qs ipc call bar toggle"))
 
 hl.bind(mainMod .. " + Z", hl.dsp.exec_cmd("shmooz"))
+
+-- Hex (voice dictation) global shortcuts; hold mode needs press+release.
+hl.bind("CTRL + ALT + TAB", hl.dsp.global("anomaly.hex:dictation-CTRL-ALT-Tab"))
+hl.bind("CTRL + ALT + TAB", hl.dsp.global("anomaly.hex:dictation-CTRL-ALT-Tab"), { release = true })
