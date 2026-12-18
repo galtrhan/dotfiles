@@ -22,6 +22,7 @@ hl.bind(mainMod .. " + Print", hl.dsp.exec_cmd(home .. "/.config/hypr/scripts/sc
 hl.bind(mainMod .. " + SHIFT + B", hl.dsp.exec_cmd(home .. "/.config/hypr/scripts/wallpaper_control.sh change"))
 hl.bind(mainMod .. " + SHIFT + H", hl.dsp.exec_cmd(home .. "/.config/hypr/scripts/wallpaper_manage.sh collect"))
 hl.bind(mainMod .. " + SHIFT + J", hl.dsp.exec_cmd(home .. "/.config/hypr/scripts/wallpaper_manage.sh discard"))
+hl.bind(mainMod .. " + SHIFT + L", hl.dsp.exec_cmd(home .. "/.config/hypr/scripts/wallpaper_set_limine.sh"))
 hl.bind(mainMod .. " + SHIFT + O", hl.dsp.exec_cmd("pkill quickshell || quickshell"))
 
 hl.bind(mainMod .. " + left", hl.dsp.focus({ direction = "l" }))
