@@ -24,3 +24,4 @@ export EDITOR=nvim
 export VISUAL=nvim
 export MD2PDF_CHROME="$HOME/.local/bin/chromium"
 export CARGO_BUILD_JOBS=4
+export PATH="$PATH:$HOME/.pub-cache/bin"
